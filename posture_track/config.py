@@ -36,6 +36,7 @@ TARGETS = (
 @dataclass
 class Settings:
     camera: int = 0
+    camera_enabled: bool = True
     performance: str = "Mid"
     posture_sensitivity: str = "standard"
     alert_seconds: int = 20
@@ -70,6 +71,7 @@ class Settings:
             except (TypeError, ValueError, OverflowError):
                 return default
         result.camera = max(0, min(9, number("camera", 0)))
+        result.camera_enabled = data.get("camera_enabled") is not False
         result.performance = data.get("performance", "Mid")
         if not isinstance(result.performance, str) or result.performance not in INTERVALS:
             result.performance = "Mid"

@@ -23,6 +23,6 @@ try {
     if (-not $Iscc) { throw 'Install Inno Setup 6 and pass -Iscc with the ISCC.exe path.' }
     & $Iscc installer/PostureTrack.iss
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
-    Write-Host 'Installer ready: dist\installer\PostureTrack-Setup-1.0.0.exe'
+    Write-Host 'Installer ready: dist\installer\PostureTrack-Setup-1.0.1.exe'
 }
 finally { Pop-Location }

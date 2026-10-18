@@ -81,7 +81,7 @@ class App:
         self.root.after(150,self.start_worker)
         self.root.protocol("WM_DELETE_WINDOW", self.hide)
         self.root.after(80, self.poll)
-        if self.cameras or args.demo:
+        if self.settings.camera_enabled and (self.cameras or args.demo):
             self.worker.submit("start")
         if args.background:
             self.root.after(0, self.hide)
@@ -187,7 +187,7 @@ class App:
         ttk.Label(outer, text="‘올바른 자세 등록’에서 내 화면들을 배치하고, 각 화면을 선택해 바라보는 자세를 등록하세요. 자주 사용하는 화면만 등록하면 됩니다.", style="Muted.TLabel", wraplength=900).grid(row=1, column=0, sticky="w", pady=(4, 17))
         toolbar = ttk.Frame(outer)
         toolbar.grid(row=2, column=0, sticky="ew", pady=(0, 14))
-        self.observation_enabled = tk.BooleanVar(value=bool(self.cameras) or self.args.demo)
+        self.observation_enabled = tk.BooleanVar(value=self.settings.camera_enabled and (bool(self.cameras) or self.args.demo))
         self.observation_switch = Switch(toolbar, text="카메라 켜짐" if self.observation_enabled.get() else "카메라 꺼짐", variable=self.observation_enabled,
                                          command=self.toggle_observation,background=BG,width=170)
         self.observation_switch.configure(bg=BG, activebackground=BG)
@@ -357,6 +357,7 @@ class App:
                 self.message.set("연결된 카메라가 없습니다. 카메라 연결 후 목록을 새로고침해 주세요.")
         self.observation_switch.label = "카메라 켜짐" if enabled else "카메라 꺼짐"
         self.observation_switch.draw()
+        self.settings.camera_enabled = enabled
         self.worker.submit("start" if enabled else "pause")
 
     def update_settings(self, event=None):
@@ -672,9 +673,9 @@ class App:
             else:
                 if action in ("start", "pause"):
                     self.observation_enabled.set(action == "start")
-                    self.observation_switch.label = "카메라 켜짐" if action == "start" else "카메라 꺼짐"
-                    self.observation_switch.draw()
-                self.worker.submit(action)
+                    self.toggle_observation()
+                else:
+                    self.worker.submit(action)
         try:
             self.render(self.worker.snapshots.get_nowait())
         except queue.Empty:
@@ -822,6 +823,11 @@ class App:
     def check_ui_smoke(self):
         # Inspect our own Tk widgets only; never capture desktop pixels.
         try:
+            if not self.settings.camera_enabled:
+                assert not self.observation_enabled.get()
+                assert self.observation_switch.label == "카메라 꺼짐"
+                assert not self.worker.running
+                assert self.worker.cap is None and self.worker.models is None
             self.root.update_idletasks()
             choices = tuple(self.validation_combo["values"])
             assert self.alert_combo.values==tuple(ALERT_DELAYS)

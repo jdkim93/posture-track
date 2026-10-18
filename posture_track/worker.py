@@ -151,6 +151,14 @@ class Worker(threading.Thread):
             self.events.put(("error",self.registration_outcome["detail"]))
             self.events.put(("registration_failed",self.registration_outcome["detail"]))
 
+    def save_camera_enabled(self, enabled):
+        # Persist user start/pause commands, never the process shutdown's stop.
+        self.settings.camera_enabled = enabled
+        try:
+            self.settings.save(self.directory / "settings.json")
+        except OSError as exc:
+            self.events.put(("error", f"카메라 켜짐/꺼짐 상태 저장 실패: {exc}"))
+
     def handle_commands(self):
         while True:
             try:
@@ -163,6 +171,7 @@ class Worker(threading.Thread):
             elif action == "start":
                 self.running = True
                 self.next_analysis = 0
+                self.save_camera_enabled(True)
             elif action == "pause":
                 self.running = False
                 self.calibration = None
@@ -170,6 +179,7 @@ class Worker(threading.Thread):
                 self.reset()
                 self.release()
                 self.publish(Snapshot(message="관측 꺼짐 · 카메라 해제"))
+                self.save_camera_enabled(False)
             elif action == "preview":
                 self.preview = bool(value)
             elif action == "settings":
