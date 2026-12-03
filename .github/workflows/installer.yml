@@ -44,23 +44,39 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: ./tools/build_installer.ps1
-      - name: Check bundled models and UI
+      - name: Create and extract portable ZIP
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/installer/PostureTrack-Setup-*.exe
+          $version = $setup.BaseName.Substring('PostureTrack-Setup-'.Length)
+          $zip = "dist/PostureTrack-Portable-$version-win-x64.zip"
+          tar.exe -a -cf $zip -C dist PostureTrack
+          if ($LASTEXITCODE -ne 0) { throw 'Portable ZIP creation failed' }
+          New-Item -ItemType Directory -Force artifacts/extracted | Out-Null
+          tar.exe -xf $zip -C artifacts/extracted
+          if ($LASTEXITCODE -ne 0) { throw 'Portable ZIP extraction failed' }
+      - name: Check extracted portable models and UI
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
           $taskReport = Join-Path $PWD 'artifacts/package-check.json'
-          $taskCheck = Start-Process dist/PostureTrack/PostureTrack.exe -ArgumentList '--self-check', $taskReport -Wait -PassThru
+          $taskCheck = Start-Process artifacts/extracted/PostureTrack/PostureTrack.exe -ArgumentList '--self-check', $taskReport -Wait -PassThru
           if ($taskCheck.ExitCode -ne 0 -or -not (Test-Path $taskReport)) { throw 'Bundled model check failed' }
-          $taskUi = Start-Process dist/PostureTrack/PostureTrack.exe -ArgumentList '--demo', '--ui-smoke', '--data-dir', 'artifacts/package-ui' -Wait -PassThru
+          $taskUi = Start-Process artifacts/extracted/PostureTrack/PostureTrack.exe -ArgumentList '--demo', '--ui-smoke', '--data-dir', 'artifacts/package-ui' -Wait -PassThru
           if ($taskUi.ExitCode -ne 0) { throw 'Bundled UI check failed' }
           New-Item -ItemType Directory -Force artifacts/package-camera-off | Out-Null
           '{"camera_enabled":false}' | Set-Content -Encoding utf8 artifacts/package-camera-off/settings.json
-          $taskOff = Start-Process dist/PostureTrack/PostureTrack.exe -ArgumentList '--demo', '--ui-smoke', '--data-dir', 'artifacts/package-camera-off' -Wait -PassThru
+          $taskOff = Start-Process artifacts/extracted/PostureTrack/PostureTrack.exe -ArgumentList '--demo', '--ui-smoke', '--data-dir', 'artifacts/package-camera-off' -Wait -PassThru
           if ($taskOff.ExitCode -ne 0) { throw 'Bundled camera-off restart check failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: PostureTrack-Windows-Installer
           path: dist/installer/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PostureTrack-Windows-Portable
+          path: dist/PostureTrack-Portable-*-win-x64.zip
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -72,10 +88,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: PostureTrack-Windows-Installer
-      - name: Publish verified Windows installer
+      - uses: actions/download-artifact@v4
+        with:
+          name: PostureTrack-Windows-Portable
+      - name: Publish verified Windows packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           installer="PostureTrack-Setup-${GITHUB_REF_NAME#v}.exe"
+          portable="PostureTrack-Portable-${GITHUB_REF_NAME#v}-win-x64.zip"
+          test -s "$portable"
           test -s "$installer"
-          gh release create "$GITHUB_REF_NAME" "$installer" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Posture Track ${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "$installer" "$portable" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-from-tag --title "Posture Track ${GITHUB_REF_NAME#v}"

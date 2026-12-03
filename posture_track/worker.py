@@ -170,7 +170,7 @@ class Worker(threading.Thread):
             if self.running:
                 self.running = False
                 self.release()
-                self.publish(Snapshot(message="화면 절전 또는 화면보호기 작동 중 · 카메라 일시 정지"))
+                self.publish(Snapshot(message="화면 절전·잠금 또는 화면보호기 작동 중 · 카메라 일시 정지"))
         else:
             self.running = self.resume_after_screen_pause
             self.resume_after_screen_pause = False
