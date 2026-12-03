@@ -1,4 +1,4 @@
-#define AppVersion "1.1.1"
+#define AppVersion "1.1.2"
 [Setup]
 AppId={{907AC51C-A967-4190-978B-604C7B3A3EA1}
 AppName=Posture Track

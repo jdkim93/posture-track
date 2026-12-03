@@ -99,4 +99,4 @@ jobs:
           portable="PostureTrack-Portable-${GITHUB_REF_NAME#v}-win-x64.zip"
           test -s "$portable"
           test -s "$installer"
-          gh release create "$GITHUB_REF_NAME" "$installer" "$portable" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-from-tag --title "Posture Track ${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "$installer" "$portable" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Posture Track ${GITHUB_REF_NAME#v}"
