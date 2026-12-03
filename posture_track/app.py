@@ -1022,8 +1022,10 @@ class App:
             self.notify({"id":"posture","message":"자세를 편안하게 바로잡아 주세요","detail":"머리 기울임 · 어깨 높이"})
             self.root.update_idletasks()
             assert self.notification_window.winfo_exists()
-            assert self.notification_window.winfo_y() == 24
-            assert abs(self.notification_window.winfo_x()-(self.root.winfo_screenwidth()-self.notification_window.winfo_width())//2)<=1
+            left, top, right, _ = self.get_display_bounds()[0]
+            expected_x = left + (right - left - self.notification_window.winfo_width()) // 2
+            assert self.notification_window.winfo_y() == top + 24
+            assert abs(self.notification_window.winfo_x() - expected_x) <= 1
             self.notifications.pop("posture")
             self.refresh_notification()
             assert self.notification_window is None
@@ -1045,7 +1047,7 @@ class App:
             self.root.update_idletasks()
             assert self.guide.stage=="camera" and self.guide.card.winfo_exists()
             assert self.guide.ring is None
-            assert self.guide.card.attributes("-transparentcolor")==self.guide.card.key
+            assert str(self.guide.card.attributes("-transparentcolor")) == self.guide.card.key
             assert self.guide.card.surface.beak_x>0
             assert self.guide.card.winfo_height()>100
             self.notebook.select(self.settings_page)

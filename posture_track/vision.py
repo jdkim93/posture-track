@@ -194,16 +194,17 @@ class LocalModels:
             raise RuntimeError("로컬 모델 manifest가 없습니다. 개발 준비 도구 tools/prepare_models.py를 먼저 실행하세요.")
         self.verified = set()
 
-    def path(self, name):
+    def model_options(self, name):
         path = self.directory / name
         try:
             expected = self.manifest[name]["sha256"]
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
         except (OSError, KeyError):
             raise RuntimeError(f"로컬 모델이 없습니다: {name}. 앱은 자동 다운로드하지 않습니다.")
         if digest != expected:
             raise RuntimeError(f"모델 무결성 검사 실패: {name}")
-        return str(path)
+        return self.base(model_asset_buffer=data)
 
     def ensure(self, pose=True, face=True, hands=False):
         desired = {"pose": pose, "face": face, "hands": hands}
@@ -211,17 +212,17 @@ class LocalModels:
             if not on and key in self.models:
                 self.models.pop(key).close()
             if on and key not in self.models:
-                v, base = self.vision, self.base
+                v = self.vision
                 if key == "pose":
-                    options = v.PoseLandmarkerOptions(base_options=base(model_asset_path=self.path("pose_landmarker_full.task")),
+                    options = v.PoseLandmarkerOptions(base_options=self.model_options("pose_landmarker_full.task"),
                         running_mode=v.RunningMode.VIDEO, num_poses=4, output_segmentation_masks=True)
                     model = v.PoseLandmarker.create_from_options(options)
                 elif key == "face":
-                    options = v.FaceLandmarkerOptions(base_options=base(model_asset_path=self.path("face_landmarker.task")),
+                    options = v.FaceLandmarkerOptions(base_options=self.model_options("face_landmarker.task"),
                         running_mode=v.RunningMode.VIDEO, num_faces=4, output_facial_transformation_matrixes=True)
                     model = v.FaceLandmarker.create_from_options(options)
                 else:
-                    options = v.HandLandmarkerOptions(base_options=base(model_asset_path=self.path("hand_landmarker.task")),
+                    options = v.HandLandmarkerOptions(base_options=self.model_options("hand_landmarker.task"),
                         running_mode=v.RunningMode.VIDEO, num_hands=4)
                     model = v.HandLandmarker.create_from_options(options)
                 self.models[key] = model
@@ -230,7 +231,7 @@ class LocalModels:
         import cv2
         if self.orientation_model is None:
             options = self.vision.FaceLandmarkerOptions(
-                base_options=self.base(model_asset_path=self.path("face_landmarker.task")),
+                base_options=self.model_options("face_landmarker.task"),
                 running_mode=self.vision.RunningMode.IMAGE, num_faces=4)
             self.orientation_model = self.vision.FaceLandmarker.create_from_options(options)
         current_probe = {"people":0}

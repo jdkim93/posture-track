@@ -7,7 +7,7 @@ Windows x64, Python 3.13 및 Inno Setup 6.7 이상을 사용합니다.
 .\tools\build_installer.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 ```
 
-빌드 결과는 `dist/installer/PostureTrack-Setup-1.0.1.exe`입니다. 모델·Python·Tk·MediaPipe를 포함하며, 개인 데이터와 가상환경 전체는 포함하지 않습니다. 빌드에는 인터넷 연결이 필요합니다. 설치 파일 자체는 코드 서명하지 않았습니다.
+빌드 결과는 `dist/installer/PostureTrack-Setup-<버전>.exe`입니다. 모델·Python·Tk·MediaPipe를 포함하며, 개인 데이터와 가상환경 전체는 포함하지 않습니다. 빌드에는 인터넷 연결이 필요합니다. 설치 파일 자체는 코드 서명하지 않았습니다.
 
 설치 옵션의 `autostart`는 최초 설치에서 선택됩니다. 재설치는 이전 선택을 유지합니다. 자동 실행 등록은 현재 사용자의 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`에 `PostureTrack`이라는 값으로 저장되며 `--background`로 실행합니다. 옵션을 끄고 재설치하거나 앱을 제거하면 해당 값만 삭제합니다. Windows 작업 관리자의 시작 앱에서 사용자가 별도로 비활성화한 상태는 Windows가 관리합니다.
 
@@ -17,10 +17,11 @@ Windows x64, Python 3.13 및 Inno Setup 6.7 이상을 사용합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
-$taskCheck = Start-Process .\dist\PostureTrack\PostureTrack.exe -ArgumentList '--self-check', "$PWD\artifacts\package-check.json" -Wait -PassThru
+New-Item -ItemType Directory -Force artifacts | Out-Null
+$taskCheck = Start-Process .\dist\PostureTrack\PostureTrack.exe -ArgumentList '--self-check', 'artifacts/package-check.json' -Wait -PassThru
 $taskCheck.ExitCode
 Get-Content artifacts/package-check.json
-$taskUi = Start-Process .\dist\PostureTrack\PostureTrack.exe -ArgumentList '--demo', '--ui-smoke', '--data-dir', "$PWD\artifacts\package-ui" -Wait -PassThru
+$taskUi = Start-Process .\dist\PostureTrack\PostureTrack.exe -ArgumentList '--demo', '--ui-smoke', '--data-dir', 'artifacts/package-ui' -Wait -PassThru
 $taskUi.ExitCode
 ```
 

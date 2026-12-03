@@ -32,7 +32,15 @@ jobs:
       - name: Test
         run: ./.venv/Scripts/python.exe -m unittest discover -s tests
       - name: Install installer compiler
-        run: choco install innosetup --yes --no-progress
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $setup = 'artifacts/inno-6.7.4.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne 'A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C') { throw 'Compiler checksum mismatch' }
+          $compilerDir = Join-Path $PWD 'artifacts/InnoSetup'
+          $install = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /PORTABLE=1 /DIR=`"$compilerDir`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw 'Compiler installation failed' }
       - name: Build installer
         shell: pwsh
         run: ./tools/build_installer.ps1
@@ -54,3 +62,20 @@ jobs:
           name: PostureTrack-Windows-Installer
           path: dist/installer/*.exe
           if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PostureTrack-Windows-Installer
+      - name: Publish verified Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          installer="PostureTrack-Setup-${GITHUB_REF_NAME#v}.exe"
+          test -s "$installer"
+          gh release create "$GITHUB_REF_NAME" "$installer" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Posture Track ${GITHUB_REF_NAME#v}"

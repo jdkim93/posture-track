@@ -65,6 +65,42 @@ class CameraPersistenceTests(unittest.TestCase):
             path.write_text(json.dumps({'camera': 1}), encoding='utf-8')
             self.assertTrue(Settings.load(path).camera_enabled)
 
+    def test_screen_pause_releases_devices_and_only_resumes_requested_camera(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            worker = self.worker(directory)
+            worker.submit('start')
+            worker.handle_commands()
+            worker.cap = camera = Mock()
+            worker.models = models = Mock()
+            worker.set_screen_paused(True)
+            worker.set_screen_paused(True)
+            camera.release.assert_called_once()
+            models.close.assert_called_once()
+            self.assertFalse(worker.running)
+            self.assertTrue(Settings.load(directory / 'settings.json').camera_enabled)
+            worker.set_screen_paused(False)
+            self.assertTrue(worker.running)
+
+            worker.set_screen_paused(True)
+            worker.submit('pause')
+            worker.handle_commands()
+            worker.set_screen_paused(False)
+            self.assertFalse(worker.running)
+            worker.set_screen_paused(True)
+            worker.set_screen_paused(False)
+            self.assertFalse(worker.running)
+
+    def test_start_while_screen_is_off_waits_for_wake(self):
+        with tempfile.TemporaryDirectory() as folder:
+            worker = self.worker(Path(folder))
+            worker.set_screen_paused(True)
+            worker.submit('start')
+            worker.handle_commands()
+            self.assertFalse(worker.running)
+            worker.set_screen_paused(False)
+            self.assertTrue(worker.running)
+
     def app(self, directory, background=False):
         args = argparse.Namespace(data_dir=str(directory), demo=False,
                                   release_alerts=False, validation_capture=False,

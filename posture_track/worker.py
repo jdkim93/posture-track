@@ -39,6 +39,8 @@ class Worker(threading.Thread):
         self.snapshots = queue.Queue(maxsize=1)
         self.events = queue.Queue()
         self.running = False
+        self.screen_paused = False
+        self.resume_after_screen_pause = False
         self.preview = True
         self.scenario = "정상 · 정면"
         self.stop_requested = False
@@ -159,6 +161,21 @@ class Worker(threading.Thread):
         except OSError as exc:
             self.events.put(("error", f"카메라 켜짐/꺼짐 상태 저장 실패: {exc}"))
 
+    def set_screen_paused(self, paused):
+        if paused == self.screen_paused:
+            return
+        self.screen_paused = paused
+        if paused:
+            self.resume_after_screen_pause = self.running
+            if self.running:
+                self.running = False
+                self.release()
+                self.publish(Snapshot(message="화면 절전 또는 화면보호기 작동 중 · 카메라 일시 정지"))
+        else:
+            self.running = self.resume_after_screen_pause
+            self.resume_after_screen_pause = False
+            self.next_analysis = 0
+
     def handle_commands(self):
         while True:
             try:
@@ -169,10 +186,12 @@ class Worker(threading.Thread):
                 self.stop_requested = True
                 self.running = False
             elif action == "start":
-                self.running = True
+                self.running = not self.screen_paused
+                self.resume_after_screen_pause = self.screen_paused
                 self.next_analysis = 0
                 self.save_camera_enabled(True)
             elif action == "pause":
+                self.resume_after_screen_pause = False
                 self.running = False
                 self.calibration = None
                 self.calibration_session = False
@@ -401,10 +420,16 @@ class Worker(threading.Thread):
             self.publish(Snapshot(message=f"로컬 기록 초기화 실패: {exc}"))
             self.events.put(("error", f"로컬 기록 초기화 실패: {exc}"))
             return
+        screen_power = None
         try:
             import cv2
             from .vision import LocalModels, angles
+            if not self.demo:
+                from .screen_power import ScreenPower
+                screen_power = ScreenPower()
             while not self.stop_requested:
+                if screen_power is not None:
+                    self.set_screen_paused(screen_power.paused())
                 self.handle_commands()
                 if self.stop_requested:
                     break
@@ -590,5 +615,7 @@ class Worker(threading.Thread):
         except Exception as exc:
             self.events.put(("error", f"실행 환경 오류: {exc}"))
         finally:
+            if screen_power is not None:
+                screen_power.close()
             self.release()
             self.recorder.close()

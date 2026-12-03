@@ -14,12 +14,13 @@ Windows 웹캠으로 자세 변화를 감지하고, 자세 기록과 맞춤 알�
 - 카메라 영상의 90°·180°·270° 방향 보정과 여러 사람 등장 시 측정 보호
 - 창을 닫아도 트레이에서 실행 유지
 - 카메라 켜짐·꺼짐 선택을 저장하고, 재부팅 후 자동 실행에서도 마지막 상태 유지
+- 화면이 절전으로 꺼지거나 화면보호기가 작동하면 카메라를 해제합니다. 화면이 켜지고 화면보호기가 끝나면 관측을 재개하며, 직접 꺼 둔 카메라는 그대로 유지합니다.
 
 웹캠의 2D 특징점과 모델의 추정값을 활용합니다. 조명, 가림, 카메라 위치에 따라 판정이 달라질 수 있으며 의료 진단용 프로그램은 아닙니다.
 
 ## Windows 설치 파일
 
-[Windows installer 빌드 목록](https://github.com/jdkim93/posture-track/actions/workflows/installer.yml)에서 최신 성공한 실행을 열고, **Artifacts → PostureTrack-Windows-Installer**를 내려받으세요. ZIP 압축을 풀고 **`PostureTrack-Setup-1.0.1.exe`**를 실행하면 설치됩니다.
+[최신 릴리스](https://github.com/jdkim93/posture-track/releases/latest)의 **Assets**에서 `PostureTrack-Setup-버전.exe`를 내려받아 실행하세요.
 
 Windows 10 이상 x64를 지원합니다. Python과 분석 모델이 포함되어 있어 별도 Python 설치 없이 사용할 수 있으며, 다운로드 후 설치와 앱 실행은 오프라인으로 가능합니다.
 
@@ -30,7 +31,7 @@ Windows 10 이상 x64를 지원합니다. Python과 분석 모델이 포함되�
 - 현재 Windows 사용자에게 설치하며 관리자 권한이 필요하지 않습니다. 기본 경로는 `%LOCALAPPDATA%\Programs\PostureTrack`입니다.
 - 시작 메뉴와 바탕 화면 바로가기를 제공합니다. 바탕 화면 바로가기는 설치 옵션에서 선택할 수 있습니다.
 - Windows의 설치된 앱 목록에서 제거하면 자동 실행 등록도 삭제됩니다. 설정·기준 자세·기록은 `%LOCALAPPDATA%\PostureTrack\data`에 보존됩니다.
-- 1.0.1부터 화면 스위치와 트레이 메뉴의 카메라 켜짐·꺼짐을 저장합니다. 이전 버전은 이 상태를 저장하지 않았으므로 업데이트 후 한 번 원하는 상태로 바꿔 주세요. 카메라를 꺼도 맞춤 알림과 트레이는 계속 실행됩니다.
+- 앱의 카메라 스위치와 트레이 메뉴에서 선택한 켜짐·꺼짐 상태는 다음 실행에도 적용됩니다. 카메라를 꺼도 맞춤 알림과 트레이는 계속 실행됩니다.
 - 소스로 실행하던 `.data/local` 기록을 이어 쓰려면 앱을 종료하고 그 폴더의 내용을 위 `data` 폴더에 복사하세요.
 
 ## 소스로 설치와 실행
@@ -55,7 +56,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m posture_track
 ```
 
-카메라 없이 화면을 살펴보려면 `start.ps1 -Demo`를 사용하세요.
+카메라 없이 화면을 살펴보려면 `.\start.ps1 -Demo`를 사용하세요.
 
 ## 처음 사용하기
 
